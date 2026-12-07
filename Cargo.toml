@@ -90,7 +90,7 @@ bitcoin_hashes = { version = "1.1.0", features = ["hex"] }
 tracing-subscriber = { version = "=0.3.23", features = ["fmt"] }
 xshell = { version = "=0.3.0-pre.2" }
 # Transitive dependency pins:
-lazy_static = { version = "=1.5.0" } # blame: tracing-subsbcriber@0.3.23
+lazy_static = { version = "=1.5.1" } # blame: tracing-subsbcriber@0.3.23
 
 [package.metadata.rbmt]
 version = "0.5.3"
