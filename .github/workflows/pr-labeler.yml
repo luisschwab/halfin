@@ -1,23 +1,35 @@
 name: PR Labeler
 
 on: # zizmor: ignore[dangerous-triggers]
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-  workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [Semver]
-    types: [completed]
+    # Label fork PRs using filenames from the GitHub API without checking out PR code.
+    pull_request_target:
+        types: [opened, synchronize, reopened]
+    # Keep the Semver run read-only. Validate its artifact and the PR head before labeling.
+    workflow_run: # zizmor: ignore[dangerous-triggers]
+        workflows: [Semver]
+        types: [completed]
 
 permissions: {}
 
 jobs:
     semver:
         name: API Break Label
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+        # A label write requires exactly one PR associated with the run by GitHub.
+        if: >-
+            github.event_name == 'workflow_run' &&
+            github.event.workflow_run.event == 'pull_request' &&
+            github.event.workflow_run.conclusion != 'cancelled' &&
+            github.event.workflow_run.pull_requests[0].number &&
+            !github.event.workflow_run.pull_requests[1].number
+        concurrency:
+            # Process completed checks in turn and verify the PR head before labeling.
+            group: ${{ github.workflow }}-semver-${{ github.event.workflow_run.pull_requests[0].number }}
+            queue: max
         runs-on: ubuntu-latest
         permissions:
-            actions: read
+            actions: read # Download the artifact from the triggering Semver run.
             contents: read
-            pull-requests: write
+            pull-requests: write # Add or remove the API Break label.
 
         steps:
             - name: Download Semver State
@@ -26,24 +38,44 @@ jobs:
                   run-id: ${{ github.event.workflow_run.id }}
                   github-token: ${{ secrets.GITHUB_TOKEN }}
                   name: semver-break
+                  path: ${{ runner.temp }}/semver-state
 
             - name: Toggle API Break Label
               shell: bash
               env:
                   GH_REPO: ${{ github.repository }}
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+                  RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
               run: |
-                  issue_number=$(head -n1 semver-break)
-                  exit_code=$(tail -n1 semver-break)
-                  toggle=$([ "$exit_code" -eq 0 ] && echo "--remove-label" || echo "--add-label")
-                  gh pr edit "$issue_number" "$toggle" "API Break"
+                  mapfile -t state < "$RUNNER_TEMP/semver-state/semver-break"
+                  if [[ ${#state[@]} -ne 2 || "${state[0]}" != "$PR_NUMBER" ]]; then
+                      echo "::error::Unexpected semver artifact for PR #$PR_NUMBER"
+                      exit 1
+                  fi
+                  case "${state[1]}" in
+                      0) toggle=--remove-label ;;
+                      1|2) toggle=--add-label ;;
+                      *) echo "::error::Invalid semver exit code"; exit 1 ;;
+                  esac
+
+                  head_sha=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq 'select(.state == "open") | .head.sha')
+                  if [[ -z "$head_sha" || "$head_sha" != "$RUN_HEAD_SHA" ]]; then
+                      echo "Skipping label update because PR #$PR_NUMBER closed or its head changed"
+                      exit 0
+                  fi
+                  gh pr edit "$PR_NUMBER" "$toggle" "API Break"
 
     pr-labeler:
         name: PR Labeler
         if: github.event_name == 'pull_request_target'
+        concurrency:
+            # Cancel in-progress runs on PR branch updates.
+            group: ${{ github.workflow }}-files-${{ github.event.pull_request.number }}
+            cancel-in-progress: true
         runs-on: ubuntu-slim
         permissions:
-            pull-requests: write
+            pull-requests: write # Add or remove labels based on changed paths.
         steps:
             - name: Label PR according to modified files
               uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -51,75 +83,75 @@ jobs:
                   github-token: ${{ secrets.GITHUB_TOKEN }}
                   script: |
                       const changedFiles = await github.paginate(
-                        github.rest.pulls.listFiles,
-                        {
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          pull_number: context.issue.number,
-                        }
+                          github.rest.pulls.listFiles,
+                          {
+                              owner: context.repo.owner,
+                              repo: context.repo.repo,
+                              pull_number: context.issue.number,
+                          }
                       );
 
                       // Paths of all the managed labels
                       const filePathsToLabels = {
-                        '.github/': 'ci',
-                        'sha256/': 'sha256',
+                          '.github/': 'ci',
+                          'sha256/': 'sha256',
 
-                        'src/node/bitcoind/': 'M-bitcoind',
-                        'src/node/btcd/': 'M-btcd',
-                        'src/node/florestad/': 'M-florestad',
-                        'src/node/libbitcoind/': 'M-libbitcoind',
-                        'src/node/utreexod/': 'M-utreexod',
+                          'src/node/bitcoind/': 'M-bitcoind',
+                          'src/node/btcd/': 'M-btcd',
+                          'src/node/florestad/': 'M-florestad',
+                          'src/node/libbitcoind/': 'M-libbitcoind',
+                          'src/node/utreexod/': 'M-utreexod',
 
-                        'src/indexer/blockstream_electrsd/': 'M-blockstream-electrsd',
-                        'src/indexer/electrumxd/': 'M-electrumxd',
-                        'src/indexer/frigated/': 'M-frigated',
-                        'src/indexer/mempool_electrsd': 'M-mempool-electrsd',
-                        'src/indexer/romanz_electrsd/': 'M-romanz-electrsd',
+                          'src/indexer/blockstream_electrsd/': 'M-blockstream-electrsd',
+                          'src/indexer/electrumxd/': 'M-electrumxd',
+                          'src/indexer/frigated/': 'M-frigated',
+                          'src/indexer/mempool_electrsd': 'M-mempool-electrsd',
+                          'src/indexer/romanz_electrsd/': 'M-romanz-electrsd',
                       };
 
                       const labelsToAdd = new Set();
 
                       changedFiles.forEach(file => {
-                        const filePath = file.filename;
-                        for (const [path, label] of Object.entries(filePathsToLabels)) {
-                          if (filePath.startsWith(path)) {
-                            labelsToAdd.add(label);
-                            break;
+                          const filePath = file.filename;
+                          for (const [path, label] of Object.entries(filePathsToLabels)) {
+                              if (filePath.startsWith(path)) {
+                                  labelsToAdd.add(label);
+                                  break;
+                              }
                           }
-                        }
                       });
 
                       const allKnownLabels = new Set(Object.values(filePathsToLabels));
 
                       // Add new managed labels
                       if (labelsToAdd.size > 0) {
-                        await github.rest.issues.addLabels({
-                          owner: context.repo.owner,
-                          repo: context.repo.repo,
-                          issue_number: context.issue.number,
-                          labels: Array.from(labelsToAdd)
-                        });
+                          await github.rest.issues.addLabels({
+                              owner: context.repo.owner,
+                              repo: context.repo.repo,
+                              issue_number: context.issue.number,
+                              labels: Array.from(labelsToAdd)
+                          });
                       }
 
                       // Remove any managed labels that no longer apply
                       const currentLabels = (await github.rest.issues.listLabelsOnIssue({
-                        owner: context.repo.owner,
-                        repo: context.repo.repo,
-                        issue_number: context.issue.number,
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          issue_number: context.issue.number,
                       })).data.map(label => label.name);
 
                       for (const label of currentLabels) {
-                        if (allKnownLabels.has(label) && !labelsToAdd.has(label)) {
-                          try {
-                            await github.rest.issues.removeLabel({
-                              owner: context.repo.owner,
-                              repo: context.repo.repo,
-                              issue_number: context.issue.number,
-                              name: label,
-                            });
-                          } catch (e) {
-                            // Ignore 404 in case the label was already removed externally
-                            if (e.status !== 404) throw e;
+                          if (allKnownLabels.has(label) && !labelsToAdd.has(label)) {
+                              try {
+                                  await github.rest.issues.removeLabel({
+                                      owner: context.repo.owner,
+                                      repo: context.repo.repo,
+                                      issue_number: context.issue.number,
+                                      name: label,
+                                  });
+                              } catch (e) {
+                                  // Ignore 404 in case the label was already removed externally
+                                  if (e.status !== 404) throw e;
+                              }
                           }
-                        }
                       }

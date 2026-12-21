@@ -10,6 +10,11 @@ env:
     CARGO_TERM_COLOR: always
     RUST_BACKTRACE: 1
 
+concurrency:
+    # Cancel in-progress runs on PR branch updates.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     cross:
         name: ${{ matrix.os }} + ${{ matrix.arch }}

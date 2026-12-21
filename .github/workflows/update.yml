@@ -11,13 +11,18 @@ env:
     RUST_BACKTRACE: 1
     RBMT_LOG_LEVEL: verbose
 
+concurrency:
+    # Scheduled and manual updates share the same bot branch.
+    group: ${{ github.workflow }}
+    queue: max
+
 jobs:
     update:
         name: Tools and Toolchains
         runs-on: ubuntu-latest
+        environment: redox-updates
         permissions:
-            contents: write
-            pull-requests: write
+            contents: read
 
         steps:
             - name: Checkout Repository
@@ -32,18 +37,6 @@ jobs:
 
             - name: Setup cargo-rbmt
               uses: $/.github/actions/setup-rbmt
-
-            - name: Configure the Clanker's Git Identity
-              shell: bash
-              env:
-                  PGP_FINGERPRINT: ${{ secrets.REDOX_CLANKER_PGP_FINGERPRINT }}
-                  PGP_SECKEY: ${{ secrets.REDOX_CLANKER_PGP_SECKEY }}
-              run: |
-                  printf '%s' "$PGP_SECKEY" | gpg --batch --import
-                  git config user.name "Reduction-Oxidation Clanker"
-                  git config user.email "redox-clanker@luisschwab.net"
-                  git config user.signingkey "$PGP_FINGERPRINT"
-                  git config commit.gpgsign true
 
             - name: Snapshot Current Tool and Toolchain Versions
               shell: bash
@@ -174,6 +167,18 @@ jobs:
                       core.setOutput('pr_body', prBody);
                       core.setOutput('commit_title', commitTitle);
                       core.setOutput('commit_body', commitBody);
+
+            - name: Configure the Clanker's Git Identity
+              shell: bash
+              env:
+                  PGP_FINGERPRINT: ${{ vars.REDOX_CLANKER_PGP_FINGERPRINT }}
+                  PGP_SECKEY: ${{ secrets.REDOX_CLANKER_PGP_SECKEY }}
+              run: |
+                  printf '%s' "$PGP_SECKEY" | gpg --batch --import
+                  git config user.name "Reduction-Oxidation Clanker"
+                  git config user.email "redox-clanker@luisschwab.net"
+                  git config user.signingkey "$PGP_FINGERPRINT"
+                  git config commit.gpgsign true
 
             - name: Create Pull Request
               uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1

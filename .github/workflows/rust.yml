@@ -11,6 +11,11 @@ env:
     CARGO_TERM_COLOR: always
     RUST_BACKTRACE: 1
 
+concurrency:
+    # Cancel in-progress runs on PR branch updates.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     bisectability:
         name: PR Bisectability
@@ -33,7 +38,9 @@ jobs:
 
             - name: Assert PR Bisectability
               shell: bash
-              run: cargo rbmt run --baseline "${{ github.event.pull_request.base.sha }}" -- build --quiet
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: cargo rbmt run --baseline "$BASE_SHA" -- build --quiet
 
     check:
         name: Check - ${{ matrix.name }}
@@ -63,7 +70,11 @@ jobs:
 
             - name: Check ${{ matrix.name }}
               shell: bash
-              run: cargo rbmt ${{ matrix.task }}
+              env:
+                  RBMT_TASK: ${{ matrix.task }}
+              run: |
+                  read -r -a args <<< "$RBMT_TASK"
+                  cargo rbmt "${args[@]}"
 
     test:
         name: Test - ${{ matrix.name }}
@@ -99,4 +110,7 @@ jobs:
 
             - name: Run Tests
               shell: bash
-              run: cargo rbmt test --toolchain ${{ matrix.toolchain }} --lockfile ${{ matrix.lockfile }}
+              env:
+                  TOOLCHAIN: ${{ matrix.toolchain }}
+                  LOCKFILE: ${{ matrix.lockfile }}
+              run: cargo rbmt test --toolchain "$TOOLCHAIN" --lockfile "$LOCKFILE"

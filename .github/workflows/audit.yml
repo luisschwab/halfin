@@ -12,14 +12,19 @@ permissions: {}
 env:
     CARGO_TERM_COLOR: always
 
+concurrency:
+    # Cancel in-progress runs on PR branch updates.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     cargo-audit:
         name: Cargo Audit - ${{ matrix.name }}
         runs-on: ubuntu-latest
         permissions:
             contents: read
-            checks: write
-            issues: write
+            checks: write # Publish audit results as GitHub check runs.
+            issues: write # Open issues for advisories found by scheduled audits.
         strategy:
             fail-fast: false
             matrix:
@@ -53,7 +58,9 @@ jobs:
             - name: Select Lockfile
               if: ${{ matrix.lockfile != 'Cargo.lock' }}
               shell: bash
-              run: cp ${{ matrix.lockfile }} Cargo.lock
+              env:
+                  LOCKFILE: ${{ matrix.lockfile }}
+              run: cp -- "$LOCKFILE" Cargo.lock
 
             - uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2.0.0
               with:

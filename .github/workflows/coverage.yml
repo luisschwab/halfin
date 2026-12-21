@@ -11,6 +11,11 @@ env:
     CARGO_LLVM_COV_SETUP: yes
     RUST_BACKTRACE: 1
 
+concurrency:
+    # Cancel in-progress runs on PR branch updates.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     llvm-cov:
         name: LLVM Cov
@@ -51,10 +56,37 @@ jobs:
                       --output-path target/llvm-cov/lcov.info \
                       --ignore-filename-regex '(^|/)test[.]rs$'
 
+            - name: Save Coverage Report
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: coverage-lcov
+                  path: target/llvm-cov/lcov.info
+                  if-no-files-found: error
+
+    upload-coverage:
+        name: Upload Coverage to Codecov
+        needs: llvm-cov
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read # Check out the commit associated with the report.
+            id-token: write # Authenticate the upload to Codecov.
+
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Download Coverage Report
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: coverage-lcov
+                  path: ${{ runner.temp }}/coverage
+
             - name: Upload Coverage to Codecov
               uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
               with:
-                  token: ${{ secrets.CODECOV_TOKEN }}
-                  files: target/llvm-cov/lcov.info
+                  use_oidc: true
+                  files: ${{ runner.temp }}/coverage/lcov.info
                   disable_search: true
                   fail_ci_if_error: true
