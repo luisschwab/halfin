@@ -11,6 +11,11 @@ env:
     CARGO_TERM_COLOR: always
     RUST_BACKTRACE: 1
 
+concurrency:
+    # Cancel in-progress runs on PR branch updates.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
 jobs:
     bisectability:
         name: PR Bisectability
@@ -26,14 +31,16 @@ jobs:
                   ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
             - name: Setup Rust Cache
-              uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
             - name: Setup cargo-rbmt
               uses: $/.github/actions/setup-rbmt
 
             - name: Assert PR Bisectability
               shell: bash
-              run: cargo rbmt run --baseline "${{ github.event.pull_request.base.sha }}" -- build --quiet
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              run: cargo rbmt run --baseline "$BASE_SHA" -- build --quiet
 
     check:
         name: Check - ${{ matrix.name }}
@@ -56,14 +63,18 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust Cache
-              uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
             - name: Setup cargo-rbmt
               uses: $/.github/actions/setup-rbmt
 
             - name: Check ${{ matrix.name }}
               shell: bash
-              run: cargo rbmt ${{ matrix.task }}
+              env:
+                  RBMT_TASK: ${{ matrix.task }}
+              run: |
+                  read -r -a args <<< "$RBMT_TASK"
+                  cargo rbmt "${args[@]}"
 
     test:
         name: Test - ${{ matrix.name }}
@@ -86,7 +97,7 @@ jobs:
                   persist-credentials: false
 
             - name: Setup Rust Cache
-              uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
             - name: Setup cargo-rbmt
               uses: $/.github/actions/setup-rbmt
@@ -99,4 +110,7 @@ jobs:
 
             - name: Run Tests
               shell: bash
-              run: cargo rbmt test --toolchain ${{ matrix.toolchain }} --lockfile ${{ matrix.lockfile }}
+              env:
+                  TOOLCHAIN: ${{ matrix.toolchain }}
+                  LOCKFILE: ${{ matrix.lockfile }}
+              run: cargo rbmt test --toolchain "$TOOLCHAIN" --lockfile "$LOCKFILE"

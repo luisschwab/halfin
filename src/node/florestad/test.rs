@@ -365,7 +365,7 @@ fn florestad_renders_fixed_peer() {
 
     let args = FlorestaD::configured_args(&config).unwrap();
 
-    assert!(args.contains(&"--connect=127.0.0.1:18444".to_string()));
+    assert!(args.iter().any(|arg| arg == "--connect=127.0.0.1:18444"));
 }
 
 #[test]
@@ -424,7 +424,8 @@ fn florestad_renders_v1_fallback_independently_from_manual_peer_transport() {
     assert!(
         !FlorestaD::configured_args(&config)
             .unwrap()
-            .contains(&"--allow-v1-fallback".to_string())
+            .iter()
+            .any(|arg| arg == "--allow-v1-fallback")
     );
 
     config.args.v2_transport = true;
@@ -433,7 +434,8 @@ fn florestad_renders_v1_fallback_independently_from_manual_peer_transport() {
     assert!(
         FlorestaD::configured_args(&config)
             .unwrap()
-            .contains(&"--allow-v1-fallback".to_string())
+            .iter()
+            .any(|arg| arg == "--allow-v1-fallback")
     );
 }
 

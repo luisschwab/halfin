@@ -335,8 +335,8 @@ fn utreexod_renders_fixed_peers() {
 
     let args = UtreexoD::configured_args(&config).unwrap();
 
-    assert!(args.contains(&"--connect=127.0.0.1:18444".to_string()));
-    assert!(args.contains(&"--connect=[::1]:18445".to_string()));
+    assert!(args.iter().any(|arg| arg == "--connect=127.0.0.1:18444"));
+    assert!(args.iter().any(|arg| arg == "--connect=[::1]:18445"));
 }
 
 #[test]
@@ -354,7 +354,7 @@ fn utreexod_renders_supported_networks_and_data_paths() {
         config.utreexod_args.mining_address = None;
         let args = UtreexoD::configured_args(&config).unwrap();
         match switch {
-            Some(switch) => assert!(args.contains(&switch.to_string())),
+            Some(switch) => assert!(args.iter().any(|arg| arg == switch)),
             None => {
                 assert!(
                     !args.iter().any(|arg| {
@@ -395,15 +395,18 @@ fn utreexod_renders_boolean_and_daemon_specific_flags() {
     config.utreexod_args.proof_index_max_memory_mib = 512;
 
     let args = UtreexoD::configured_args(&config).unwrap();
-    assert!(!args.contains(&"--cfilters".to_string()));
-    assert!(!args.contains(&"--v2transport".to_string()));
-    assert!(args.contains(&"--txindex".to_string()));
-    assert!(!args.contains(&"--nodnsseed".to_string()));
-    assert!(!args.contains(&"--noassumeutreexo".to_string()));
+    assert!(!args.iter().any(|arg| arg == "--cfilters"));
+    assert!(!args.iter().any(|arg| arg == "--v2transport"));
+    assert!(args.iter().any(|arg| arg == "--txindex"));
+    assert!(!args.iter().any(|arg| arg == "--nodnsseed"));
+    assert!(!args.iter().any(|arg| arg == "--noassumeutreexo"));
     assert!(!args.iter().any(|arg| arg.starts_with("--miningaddr=")));
-    assert!(args.contains(&"--notls".to_string()));
-    assert!(args.contains(&"--flatutreexoproofindex".to_string()));
-    assert!(args.contains(&"--utreexoproofindexmaxmemory=512".to_string()));
+    assert!(args.iter().any(|arg| arg == "--notls"));
+    assert!(args.iter().any(|arg| arg == "--flatutreexoproofindex"));
+    assert!(
+        args.iter()
+            .any(|arg| arg == "--utreexoproofindexmaxmemory=512")
+    );
 }
 
 #[test]
@@ -413,7 +416,8 @@ fn utreexod_validates_pruning_modes() {
     assert!(
         UtreexoD::configured_args(&config)
             .unwrap()
-            .contains(&"--prune=550".to_string())
+            .iter()
+            .any(|arg| arg == "--prune=550")
     );
 
     config.args.prune = PruneMode::Automatic(549);
@@ -447,7 +451,10 @@ fn utreexod_validates_mining_address_network() {
         Address::from_str("1BitcoinEaterAddressDontSendf59kuE").expect("valid mainnet address"),
     );
     let args = UtreexoD::configured_args(&config).unwrap();
-    assert!(args.contains(&"--miningaddr=1BitcoinEaterAddressDontSendf59kuE".to_string()));
+    assert!(
+        args.iter()
+            .any(|arg| arg == "--miningaddr=1BitcoinEaterAddressDontSendf59kuE")
+    );
 }
 
 #[test]
