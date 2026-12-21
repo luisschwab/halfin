@@ -357,8 +357,8 @@ fn bitcoind_renders_fixed_peers() {
 
     let args = BitcoinD::configured_args(&config).unwrap();
 
-    assert!(args.contains(&"-connect=127.0.0.1:18444".to_string()));
-    assert!(args.contains(&"-connect=[::1]:18445".to_string()));
+    assert!(args.iter().any(|arg| arg == "-connect=127.0.0.1:18444"));
+    assert!(args.iter().any(|arg| arg == "-connect=[::1]:18445"));
 }
 
 #[test]
@@ -387,14 +387,14 @@ fn bitcoind_renders_boolean_and_pruning_flags() {
     conf.args.txindex = false;
     conf.args.prune = PruneMode::Manual;
     let args = BitcoinD::configured_args(&conf).unwrap();
-    assert!(args.contains(&"-blockfilterindex=0".to_string()));
-    assert!(args.contains(&"-prune=1".to_string()));
-    assert!(args.contains(&"-v2transport=0".to_string()));
-    assert!(args.contains(&"-txindex=0".to_string()));
+    assert!(args.iter().any(|arg| arg == "-blockfilterindex=0"));
+    assert!(args.iter().any(|arg| arg == "-prune=1"));
+    assert!(args.iter().any(|arg| arg == "-v2transport=0"));
+    assert!(args.iter().any(|arg| arg == "-txindex=0"));
 
     conf.args.prune = PruneMode::Automatic(550);
     let args = BitcoinD::configured_args(&conf).unwrap();
-    assert!(args.contains(&"-prune=550".to_string()));
+    assert!(args.iter().any(|arg| arg == "-prune=550"));
 
     conf.args.prune = PruneMode::Automatic(549);
     assert_invalid(&conf);
@@ -425,7 +425,8 @@ fn bitcoind_formats_fallback_fee_with_bitcoin_amount() {
         assert!(
             BitcoinD::configured_args(&conf)
                 .unwrap()
-                .contains(&expected.to_string())
+                .iter()
+                .any(|arg| arg == expected)
         );
     }
 

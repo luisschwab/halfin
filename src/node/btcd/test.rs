@@ -348,8 +348,8 @@ fn btcd_renders_fixed_peers() {
 
     let args = BtcD::configured_args(&config).unwrap();
 
-    assert!(args.contains(&"--connect=127.0.0.1:18444".to_string()));
-    assert!(args.contains(&"--connect=[::1]:18445".to_string()));
+    assert!(args.iter().any(|arg| arg == "--connect=127.0.0.1:18444"));
+    assert!(args.iter().any(|arg| arg == "--connect=[::1]:18445"));
 }
 
 #[test]
@@ -368,7 +368,7 @@ fn btcd_renders_supported_networks() {
         config.btcd_args.mining_address = None;
         let args = BtcD::configured_args(&config).unwrap();
         match switch {
-            Some(switch) => assert!(args.contains(&switch.to_string())),
+            Some(switch) => assert!(args.iter().any(|arg| arg == switch)),
             None => {
                 assert!(!args.iter().any(|arg| {
                     ["--testnet", "--testnet4", "--signet", "--regtest"].contains(&arg.as_str())
@@ -388,12 +388,12 @@ fn btcd_renders_boolean_and_daemon_specific_flags() {
     config.btcd_args.mining_address = None;
 
     let args = BtcD::configured_args(&config).unwrap();
-    assert!(args.contains(&"--nocfilters".to_string()));
-    assert!(!args.contains(&"--v2transport".to_string()));
-    assert!(!args.contains(&"--txindex".to_string()));
-    assert!(!args.contains(&"--nodnsseed".to_string()));
+    assert!(args.iter().any(|arg| arg == "--nocfilters"));
+    assert!(!args.iter().any(|arg| arg == "--v2transport"));
+    assert!(!args.iter().any(|arg| arg == "--txindex"));
+    assert!(!args.iter().any(|arg| arg == "--nodnsseed"));
     assert!(!args.iter().any(|arg| arg.starts_with("--miningaddr=")));
-    assert!(args.contains(&"--notls".to_string()));
+    assert!(args.iter().any(|arg| arg == "--notls"));
 }
 
 #[test]
@@ -404,7 +404,8 @@ fn btcd_validates_pruning_modes() {
     assert!(
         BtcD::configured_args(&config)
             .unwrap()
-            .contains(&"--prune=1536".to_string())
+            .iter()
+            .any(|arg| arg == "--prune=1536")
     );
 
     config.args.prune = PruneMode::Automatic(1_535);
@@ -428,7 +429,10 @@ fn btcd_validates_mining_address_network() {
         Address::from_str("1BitcoinEaterAddressDontSendf59kuE").expect("valid mainnet address"),
     );
     let args = BtcD::configured_args(&config).unwrap();
-    assert!(args.contains(&"--miningaddr=1BitcoinEaterAddressDontSendf59kuE".to_string()));
+    assert!(
+        args.iter()
+            .any(|arg| arg == "--miningaddr=1BitcoinEaterAddressDontSendf59kuE")
+    );
 }
 
 #[test]
