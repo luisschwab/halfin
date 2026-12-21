@@ -11,7 +11,6 @@ alias sc := shellcheck
 alias z := zizmor
 alias p := pre-push
 
-stable := `cargo rbmt toolchains --stable`
 export RBMT_LOG_LEVEL := env("RBMT_LOG_LEVEL", "progress")
 
 _default:
@@ -55,7 +54,7 @@ fmt:
 [group("Quality")]
 pre-push:
     # Generate Lockfiles
-    cargo rbmt lock --lockfiles minimal,recent,maximum
+    cargo rbmt lock
     # Check Formatting
     cargo rbmt fmt --check
     # Check Linting
@@ -102,11 +101,11 @@ docs-open:
 [group("Testing")]
 [env("CARGO_LLVM_COV_SETUP", "yes")]
 coverage:
-    cargo +{{ stable }} llvm-cov \
+    cargo rbmt with --toolchain stable --lockfile recent -- cargo llvm-cov \
         --all-features \
         --html \
         --ignore-filename-regex '(^|/)test[.]rs$'
-    cargo +{{ stable }} llvm-cov report \
+    cargo rbmt with --toolchain stable --lockfile recent -- cargo llvm-cov report \
         --lcov \
         --output-path target/llvm-cov/lcov.info \
         --ignore-filename-regex '(^|/)test[.]rs$'
@@ -158,7 +157,7 @@ build features="":
 [doc: "Regenerate Lockfiles"]
 [group("Dependencies")]
 lock:
-    cargo rbmt lock --lockfiles minimal,recent,maximum
+    cargo rbmt lock
 
 # Setup
 

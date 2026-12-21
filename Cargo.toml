@@ -83,7 +83,7 @@ bitreq = { version = "0.4.4", features = ["https"], optional = true }
 tar = { version = "0.4.46", optional = true }
 # Transitive dependency pins:
 [target.'cfg(false)'.build-dependencies]
-ring = { version = "0.17.12", default-features = false } # blame: bitreq@0.4.3 -> rustls@0.23.46 -> ring@0.17.0 (RUSTSEC-2025-0009)
+ring = { version = "0.17.12", default-features = false } # blame: bitreq@0.4.4 -> rustls@0.23.46 -> ring@0.17.0 (RUSTSEC-2025-0009)
 
 [dev-dependencies]
 bitcoin_hashes = { version = "1.1.0", features = ["hex"] }
@@ -93,23 +93,16 @@ xshell = { version = "=0.3.0-pre.2" }
 lazy_static = { version = "=1.5.0" } # blame: tracing-subsbcriber@0.3.23
 
 [package.metadata.rbmt]
-version = "0.5.3"
+version = "0.6.0"
 toolchains = { stable = "1.100.1", nightly = "nightly-2026-12-21" }
 lint = { allowed_duplicates = [
     "base64",
-    "bitflags",
     "bitreq",
     "hex-conservative",
-    "windows-sys",
-    "windows-targets",
-    "windows_aarch64_gnullvm",
-    "windows_aarch64_msvc",
-    "windows_i686_gnu",
-    "windows_i686_msvc",
-    "windows_x86_64_gnu",
-    "windows_x86_64_gnullvm",
-    "windows_x86_64_msvc"
 ] }
+
+[package.metadata.rbmt.lock]
+lockfiles = ["maximum", "recent", "minimal"]
 
 [package.metadata.rbmt.tools]
 cargo-audit = "0.23.0"

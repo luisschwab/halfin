@@ -34,6 +34,7 @@ jobs:
               uses: $/.github/actions/setup-rbmt
 
             - name: Configure the Clanker's Git Identity
+              shell: bash
               env:
                   PGP_FINGERPRINT: ${{ secrets.REDOX_CLANKER_PGP_FINGERPRINT }}
                   PGP_SECKEY: ${{ secrets.REDOX_CLANKER_PGP_SECKEY }}
@@ -45,6 +46,7 @@ jobs:
                   git config commit.gpgsign true
 
             - name: Snapshot Current Tool and Toolchain Versions
+              shell: bash
               run: |
                   cargo metadata --no-deps --format-version=1 |
                       jq --compact-output --exit-status \
@@ -55,6 +57,7 @@ jobs:
                   cargo rbmt toolchains --nightly > "$RUNNER_TEMP/nightly-before.txt"
 
             - name: Update Tools and Toolchains
+              shell: bash
               env:
                   RBMT_LOG_LEVEL: progress
               run: |
@@ -64,6 +67,7 @@ jobs:
                   cargo rbmt fmt
 
             - name: Snapshot Updated Tool and Toolchain Versions
+              shell: bash
               run: |
                   cargo metadata --no-deps --format-version=1 |
                       jq --compact-output --exit-status \

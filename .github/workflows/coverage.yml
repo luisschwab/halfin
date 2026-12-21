@@ -37,7 +37,7 @@ jobs:
             - name: Collect Coverage Data
               shell: bash
               run: |
-                  cargo rbmt run --toolchain stable -- llvm-cov \
+                  cargo rbmt with --toolchain stable --lockfile recent -- cargo llvm-cov \
                       --all-features \
                       --no-report \
                       --ignore-filename-regex '(^|/)test[.]rs$'
@@ -46,7 +46,7 @@ jobs:
               shell: bash
               run: |
                   mkdir -p target/llvm-cov
-                  cargo rbmt run --toolchain stable -- llvm-cov report \
+                  cargo rbmt with --toolchain stable --lockfile recent -- cargo llvm-cov report \
                       --lcov \
                       --output-path target/llvm-cov/lcov.info \
                       --ignore-filename-regex '(^|/)test[.]rs$'

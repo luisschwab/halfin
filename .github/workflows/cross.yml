@@ -61,9 +61,9 @@ jobs:
               shell: bash
               env:
                   RUST_TEST_THREADS: 2
-              run: cargo rbmt test
+              run: cargo rbmt test --toolchain stable --lockfile recent
 
             - name: Run Tests
               if: matrix.os != 'Windows'
               shell: bash
-              run: cargo rbmt test
+              run: cargo rbmt test --toolchain stable --lockfile recent
