@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Package Frigate 1.5.3 application images with their bundled Java runtimes.
+//! Package Frigate 1.6.2 application images with their bundled Java runtimes.
 //!
 //! Run `just compile-bins package-frigate`. This requires 7-Zip's `7zz` executable
 //! to unpack the macOS DMG inputs without mounting them.
 //! Set `FRIGATE_7ZZ` to the executable path if it is not on `PATH`.
-//! The resulting archives are placed in the repository's `frigate/` directory and must
-//! be uploaded to both binary mirrors at `indexer/frigate/frigate-1.5.3/`.
+//! The packager writes the archives to `contrib/bins/package_frigate/dist/frigate-1.6.2/`.
+//! Upload them to `indexer/frigate/frigate-1.6.2/` on `bin.luisschwab.net`.
 
 #[cfg(target_os = "macos")]
 use std::fs;
@@ -17,9 +17,11 @@ use std::path::PathBuf;
 #[cfg(target_os = "macos")]
 use std::process::Command;
 
-/// Pinned Frigate release.
 #[cfg(target_os = "macos")]
-const VERSION: &str = "1.5.3";
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/indexer/frigated/versions.rs"
+));
 
 /// Run a packaging command and require success.
 #[cfg(target_os = "macos")]
@@ -163,43 +165,41 @@ fn package_macos(input: &Path, output: &Path, expected: &str, work: &Path) {
 fn main() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("contrib/bins/package_frigate");
     let work = root.join("tmp");
-    let dist = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("frigate")
-        .join(format!("frigate-{VERSION}"));
+    let dist = root.join("dist").join(format!("frigate-{FRIGATE_VERSION}"));
     fs::create_dir_all(&work).unwrap();
     fs::create_dir_all(&dist).unwrap();
     let artifacts = [
         (
-            "Frigate-1.5.3-aarch64.dmg",
+            format!("Frigate-{FRIGATE_VERSION}-aarch64.dmg"),
             "frigate-darwin-arm64.tar.gz",
-            "045ffd0895fcfa616b1f462dae0f4ce089600472191812c824eeb464646c3b13",
+            "fa0dd10f893d63ee5bba078dd44f81f5ace935f22114ccb44fc6f51876f9c1d0",
             true,
         ),
         (
-            "Frigate-1.5.3-x86_64.dmg",
+            format!("Frigate-{FRIGATE_VERSION}-x86_64.dmg"),
             "frigate-darwin-amd64.tar.gz",
-            "f27f3d7223ee8c64381fa60c0d854b913b43746c68ea5732d0b5d08fc5e41bec",
+            "191b5218fc039d9c9ab992371b5f2336d18470039aa34670b551ebe3972489b4",
             true,
         ),
         (
-            "frigate-1.5.3-aarch64.tar.gz",
+            format!("frigate-{FRIGATE_VERSION}-aarch64.tar.gz"),
             "frigate-linux-arm64.tar.gz",
-            "28dd875dabab63b77876a96c15039fdca89533450fb990c67cbe0fbcbe340196",
+            "04ebb501a3a724701a2718381c58d24b843907d4007a0a1ec2edae154f7500de",
             false,
         ),
         (
-            "frigate-1.5.3-x86_64.tar.gz",
+            format!("frigate-{FRIGATE_VERSION}-x86_64.tar.gz"),
             "frigate-linux-amd64.tar.gz",
-            "2f20f7640d7c596623aca6cd3a7ef0990c80c84b28f14eb921774a7c4dc7cdac",
+            "d2c28ce187a18d7a267028eddc1ffe66836e2ff3bf56afdde28a74db85e952aa",
             false,
         ),
     ];
     let mut sums = String::new();
     for (source, name, expected, macos) in artifacts {
-        let input = work.join(source);
+        let input = work.join(&source);
         if !input.exists() {
             let url = format!(
-                "https://github.com/sparrowwallet/frigate/releases/download/{VERSION}/{source}"
+                "https://github.com/sparrowwallet/frigate/releases/download/{FRIGATE_VERSION}/{source}"
             );
             run(
                 "curl",
@@ -214,7 +214,11 @@ fn main() {
         }
         sums.push_str(&format!("{}  {name}\n", hash(&output)));
     }
-    fs::write(dist.join("frigate-1.5.3-SHA256SUMS"), sums).unwrap();
+    fs::write(
+        dist.join(format!("frigate-{FRIGATE_VERSION}-SHA256SUMS")),
+        sums,
+    )
+    .unwrap();
     println!("Frigate archives: {}", dist.display());
 }
 

@@ -343,6 +343,7 @@ fn bitcoind_default_configuration_preserves_existing_behavior() {
             "-prune=0",
             "-v2transport=1",
             "-txindex=1",
+            "-txospenderindex=1",
             "-fallbackfee=0.0001",
         ]
     );
@@ -385,16 +386,20 @@ fn bitcoind_renders_boolean_and_pruning_flags() {
     conf.args.cbf_index = false;
     conf.args.v2_transport = false;
     conf.args.txindex = false;
+    let args = BitcoinD::configured_args(&conf).unwrap();
+    assert!(args.iter().any(|arg| arg == "-txospenderindex=1"));
     conf.args.prune = PruneMode::Manual;
     let args = BitcoinD::configured_args(&conf).unwrap();
     assert!(args.iter().any(|arg| arg == "-blockfilterindex=0"));
     assert!(args.iter().any(|arg| arg == "-prune=1"));
     assert!(args.iter().any(|arg| arg == "-v2transport=0"));
     assert!(args.iter().any(|arg| arg == "-txindex=0"));
+    assert!(args.iter().any(|arg| arg == "-txospenderindex=0"));
 
     conf.args.prune = PruneMode::Automatic(550);
     let args = BitcoinD::configured_args(&conf).unwrap();
     assert!(args.iter().any(|arg| arg == "-prune=550"));
+    assert!(args.iter().any(|arg| arg == "-txospenderindex=0"));
 
     conf.args.prune = PruneMode::Automatic(549);
     assert_invalid(&conf);
@@ -456,6 +461,9 @@ fn bitcoind_rejects_raw_typed_argument_spellings() {
         "-txindex",
         "--txindex=1",
         "-notxindex",
+        "-txospenderindex=1",
+        "-txospenderindex=0",
+        "-notxospenderindex",
         "-fallbackfee=0.1",
         "-connect=127.0.0.1:18444",
         "-bind=127.0.0.1:18444",

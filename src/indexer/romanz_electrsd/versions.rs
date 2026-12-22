@@ -6,8 +6,8 @@ pub(crate) const ROMANZ_ELECTRS_NAME: &str = "RomanzElectrsD";
 
 /// Binary name of [`RomanzElectrsD`](crate::indexer::romanz_electrsd::RomanzElectrsD).
 #[allow(unused)]
-pub(crate) const ROMANZ_ELECTRS_BIN_NAME: &str = "romanz_electrs_v_0_12_0";
+pub(crate) const ROMANZ_ELECTRS_BIN_NAME: &str = "romanz_electrs_v_0_12_1";
 
-/// `romanz/electrs` v0.12.0.
+/// `romanz/electrs` v0.12.1.
 #[allow(unused)]
-pub(crate) const ROMANZ_ELECTRS_VERSION: &str = "0.12.0";
+pub(crate) const ROMANZ_ELECTRS_VERSION: &str = "0.12.1";

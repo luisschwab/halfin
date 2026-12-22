@@ -25,24 +25,28 @@ use xshell::Shell;
 #[cfg(target_os = "macos")]
 use xshell::cmd;
 
-/// Full commits used for all libbitcoin source repositories.
+/// Minimum macOS version supported by both libbitcoin release binaries.
+#[cfg(target_os = "macos")]
+const MACOSX_DEPLOYMENT_TARGET: &str = "26.0";
+
+/// Revisions from the pinned server's upstream static builds.
 #[cfg(target_os = "macos")]
 const SOURCES: &[(&str, &str)] = &[
     (
         "libbitcoin-system",
-        "aca57212c28a71626e95ed617ad749f2db36abf0",
+        "4af021594d70b955975404787eb164c83b8e7bf3",
     ),
     (
         "libbitcoin-database",
-        "8db26e1684e21d62ccc202559a1d00dad435beba",
+        "a07bd2113604e0fa21a67c62b3e40f2bcec68570",
     ),
     (
         "libbitcoin-network",
-        "e20491167a0e122075fad7238041968f3cd25852",
+        "c6a618e4bb124ffbcd166d27a58aa6a32557bbfa",
     ),
     (
         "libbitcoin-node",
-        "a5c48d3f1b911a582c72d298d60be978677a241c",
+        "3017f8c21d668b5324459bc5e90e0d78a7604f18",
     ),
     ("libbitcoin-server", LIBBITCOIN_VERSION),
 ];
@@ -279,8 +283,6 @@ fn build_target(sh: &Shell, work: &Path, target: Target) -> Result<PathBuf, Box<
                 "--build-src-dir=/work",
                 "--prefix=/work/prefix",
                 "--build-use-local-src",
-                "--build-secp256k1",
-                "--build-boost",
                 "--build-config=release",
                 "--build-link=static",
                 "--build-parallel=4",
@@ -304,8 +306,6 @@ fn build_target(sh: &Shell, work: &Path, target: Target) -> Result<PathBuf, Box<
         )
         .args([
             "--build-use-local-src",
-            "--build-secp256k1",
-            "--build-boost",
             "--build-config=release",
             "--build-link=static",
             "--build-parallel=8",
@@ -314,6 +314,7 @@ fn build_target(sh: &Shell, work: &Path, target: Target) -> Result<PathBuf, Box<
         ])
         .env("CC", "clang")
         .env("CXX", "clang++")
+        .env("MACOSX_DEPLOYMENT_TARGET", MACOSX_DEPLOYMENT_TARGET)
         .env("PATH", apple_path);
         if let Some(developer_dir) = developer_dir {
             command = command.env("DEVELOPER_DIR", developer_dir.display().to_string());
@@ -358,8 +359,7 @@ fn macos_compiler_path(
     target: Target,
     developer_dir: Option<&Path>,
 ) -> Result<String, Box<dyn Error>> {
-    // Homebrew LLVM 23 rejects ambiguous conversions in this pinned source.
-    // Keep CC/CXX as toolset names for Boost, but resolve them to Apple Clang.
+    // Resolve clang and clang++ to the Apple toolchain.
     if !target.triple.starts_with("x86_64") {
         return Ok(format!("/usr/bin:/bin:{}", env::var("PATH")?));
     }
@@ -370,8 +370,7 @@ fn macos_compiler_path(
     let sdk_path = sdk_path.trim();
     for compiler in ["clang", "clang++"] {
         let wrapper = wrappers.join(compiler);
-        // Boost's b2 runs under Rosetta. /usr/bin/clang invokes an x86_64
-        // xcrun there, so invoke the actual ARM64 compiler and pass the SDK.
+        // Invoke the Apple compiler directly with the target architecture and SDK.
         let compiler_path = xcrun(sh, developer_dir, &["--find", compiler])?;
         let compiler_path = compiler_path.trim();
         fs::write(
@@ -383,8 +382,7 @@ fn macos_compiler_path(
         let wrapper_s = wrapper.display().to_string();
         cmd!(sh, "chmod +x {wrapper_s}").run()?;
     }
-    // Boost's x86_64 b2 also launches archivers. Their /usr/bin shims use an
-    // x86_64 xcrun that this ARM-only Command Line Tools install cannot load.
+    // Resolve the matching binary utilities from the selected Apple toolchain.
     for tool in ["libtool", "ar", "ranlib", "strip", "ld", "lipo", "nm"] {
         let tool_path = xcrun(sh, developer_dir, &["--find", tool])?;
         let wrapper = wrappers.join(tool);

@@ -6,8 +6,8 @@
 //! [`NodeArgs`] holds settings that all [`Node`] implementations use.
 //! The connection and wait functions coordinate two or more [`Node`] processes.
 //!
-//! Enable `bitcoind`, `btcd`, `florestad`, `libbitcoin`, or `utreexod` to use
-//! the selected implementation.
+//! Enable the `bitcoind`, `btcd`, `florestad`, `libbitcoin`, or `utreexod`
+//! features to use the selected implementation.
 //!
 //! [`Node`]: crate::node::Node
 
@@ -77,10 +77,11 @@ use crate::error::Error;
 #[cfg(any(feature = "bitcoind", feature = "btcd", feature = "utreexod"))]
 pub(crate) const MIN_PRUNE_TARGET_MIB: u64 = 550;
 
-/// File name for RPC authentication cookies that `halfin` creates.
+/// File name for RPC authentication cookies.
 #[cfg(any(
     feature = "bitcoind",
     feature = "btcd",
+    feature = "florestad",
     feature = "utreexod",
     feature = "blockstream_electrs",
     feature = "electrumx",

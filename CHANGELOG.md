@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+* Bump `Bitcoin Core` to v32.1
+* Bump `btcd` to v0.28.0
+* Bump `Floresta` to v0.10.0
+* Bump `Blockstream/electrs` to commit `251e99d`
+* Bump `ElectrumX` to v2.0.1
+* Bump `Frigate` to v1.6.2
+* Bump `romanz/electrs` to v0.12.1
+* Bump `libbitcoin-server` to commit `c97c472`
+* Bump `serde_json` to v1.0.157
+* Drop `bin.lab.vinteum.org` binary mirror
+* Bump CI action dependencies and address Zizmor audit
+* Bump tools and toolchains
 * Bump `corepc-regtest-client` to v0.19
 * Bump `bitreq` to v0.4.4
 

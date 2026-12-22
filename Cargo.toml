@@ -28,6 +28,12 @@ mempool_electrs = ["dep:electrum-client", "dep:esplora-client", "dep:tracing", "
 romanz_electrs = ["dep:electrum-client", "dep:tracing", "dep:bitcoin_hashes", "dep:flate2", "dep:bitreq", "dep:tar"]
 
 [[example]]
+name = "compile-floresta"
+path = "contrib/bins/compile_floresta/build.rs"
+test = false
+bench = false
+
+[[example]]
 name = "compile-libbitcoin"
 path = "contrib/bins/compile_libbitcoin/build.rs"
 test = false
@@ -99,6 +105,8 @@ lint = { allowed_duplicates = [
     "base64",
     "bitreq",
     "hex-conservative",
+    "windows-link",
+    "windows-sys",
 ] }
 
 [package.metadata.rbmt.lock]

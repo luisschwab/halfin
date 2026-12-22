@@ -8,6 +8,6 @@ pub(crate) const FRIGATE_NAME: &str = "FrigateD";
 #[allow(unused)]
 pub(crate) const FRIGATE_BIN_NAME: &str = "frigate";
 
-/// Frigate v1.5.3.
+/// Frigate v1.6.2.
 #[allow(unused)]
-pub(crate) const FRIGATE_VERSION: &str = "1.5.3";
+pub(crate) const FRIGATE_VERSION: &str = "1.6.2";

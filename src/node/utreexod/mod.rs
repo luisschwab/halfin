@@ -387,6 +387,10 @@ impl UtreexoD {
             );
 
             let mut process = Command::new(utreexod_bin)
+                .arg(format!(
+                    "--logdir={}",
+                    working_directory.path().join("logs").display()
+                ))
                 .args(&configured_args)
                 .args(&conf.raw_args)
                 .arg(&datadir_arg)

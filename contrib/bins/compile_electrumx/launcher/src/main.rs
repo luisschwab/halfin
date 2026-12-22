@@ -14,7 +14,11 @@ use std::thread::sleep;
 use std::time::Duration;
 use std::time::Instant;
 
-const ELECTRUMX_VERSION: &str = "1.20.0";
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../../src/indexer/electrumxd/versions.rs"
+));
+
 const EMBEDDED_WHEELHOUSE: &[u8] = include_bytes!("../embedded_wheelhouse.bin");
 const WHEELHOUSE_MAGIC: &[u8] = b"HALFIN_ELECTRUMX_WHEELHOUSE_V1\0";
 

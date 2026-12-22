@@ -33,6 +33,7 @@ use core::net::SocketAddr;
 use core::net::SocketAddrV4;
 use std::fs;
 use std::io::Write;
+use std::path;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Child;
@@ -641,11 +642,14 @@ impl LibbitcoinD {
         electrum: SocketAddr,
         esplora: SocketAddr,
     ) -> Result<(), Error> {
+        let dir = path::absolute(dir).map_err(Error::Io)?;
         let mut content = String::new();
-        content.push_str("[database]\n");
-        content.push_str(&format!("path = {}\n", dir.join("database").display()));
-        content.push_str("[peer]\n");
-        content.push_str(&format!("path = {}\n", dir.join("network").display()));
+        content.push_str("[folders]\n");
+        content.push_str(&format!("root = {}\n", dir.display()));
+        content.push_str(&format!("store = {}\n", dir.join("database").display()));
+        content.push_str(&format!("peers = {}\n", dir.join("network").display()));
+        content.push_str(&format!("console = {}\n", dir.join("log").display()));
+        content.push_str(&format!("events = {}\n", dir.join("log").display()));
         content.push_str("[node]\n");
         content.push_str("delay_inbound = false\n");
         content.push_str("[inbound]\n");
@@ -661,8 +665,6 @@ impl LibbitcoinD {
         content.push_str("[esplora]\n");
         content.push_str(&format!("bind = {esplora}\n"));
         content.push_str("connections = 16\n");
-        content.push_str("[log]\n");
-        content.push_str(&format!("path = {}\n", dir.join("log").display()));
 
         fs::write(path, content).map_err(Error::Io)
     }

@@ -1,6 +1,6 @@
 # Package Frigate
 
-This Cargo example packages the [Frigate v1.5.3 release assets](https://github.com/sparrowwallet/frigate/releases/tag/1.5.3)
+This Cargo example packages the [Frigate v1.6.2 release assets](https://github.com/sparrowwallet/frigate/releases/tag/1.6.2)
 into four archives for `halfin`. Each archive contains the application and its Java runtime.
 The example does not compile Frigate, install software, or upload files.
 
@@ -22,8 +22,8 @@ just compile-bins package-frigate
 3. It extracts each application image. On macOS, it restores Java's legal-document
    symlinks, removes Apple metadata, and signs the app bundle. On Linux, it keeps
    the `frigate/` application directory.
-4. It writes four `.tar.gz` archives and `frigate-1.5.3-SHA256SUMS` to
-   `frigate/frigate-1.5.3/` at the repository root.
+4. It writes four `.tar.gz` archives and `frigate-1.6.2-SHA256SUMS` to
+   `contrib/bins/package_frigate/dist/frigate-1.6.2/`.
 
 | Platform     | Output archive                  | Launcher inside archive              |
 |--------------|---------------------------------|--------------------------------------|
@@ -32,10 +32,10 @@ just compile-bins package-frigate
 | Linux ARM64  | `frigate-linux-arm64.tar.gz`    | `frigate/bin/frigate`                |
 | Linux x86_64 | `frigate-linux-amd64.tar.gz`    | `frigate/bin/frigate`                |
 
-Git ignores the `tmp/` and root `frigate/` directories. If archive contents
+Git ignores the packager's `tmp/` and `dist/` directories. If archive contents
 change, copy the checksum file to
-`sha256/indexer/frigate/frigate-1.5.3-SHA256SUMS`. Upload all four archives
-to `indexer/frigate/frigate-1.5.3/` on both mirrors.
+`sha256/indexer/frigate/frigate-1.6.2-SHA256SUMS`. Upload all four archives
+to `indexer/frigate/frigate-1.6.2/` on `bin.luisschwab.net`.
 
 `build.rs` downloads the archive for the target platform. It checks the
 archive against the committed checksum file.

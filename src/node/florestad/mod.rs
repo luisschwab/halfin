@@ -3,7 +3,7 @@
 //! Start and control a `florestad` [`Node`] process.
 //!
 //! [`FlorestaD`] starts the Floresta daemon with an isolated data directory.
-//! It assigns local JSON-RPC and Electrum ports.
+//! It assigns local JSON-RPC and Electrum ports and authenticates RPC calls with Floresta's cookie.
 //!
 //! # Start a [`FlorestaD`] process
 //!
@@ -27,6 +27,7 @@
 
 use core::net::SocketAddr;
 use core::net::SocketAddrV4;
+use std::path;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Child;
@@ -37,6 +38,7 @@ use std::thread::sleep;
 use std::time::Duration;
 use std::time::Instant;
 
+use corepc_regtest_client::Auth;
 use corepc_regtest_client::bitcoin::BlockHash;
 use corepc_regtest_client::bitcoin::Network;
 use electrum_client::ElectrumApi;
@@ -64,6 +66,7 @@ use crate::node::NodeArgs;
 use crate::node::NodeClientError;
 use crate::node::NodeError;
 use crate::node::PruneMode;
+use crate::node::RPC_COOKIE_FILE_NAME;
 use crate::pipe_to_tracing;
 
 /// Version-specific JSON-RPC client aliases for the bundled `florestad`.
@@ -130,6 +133,7 @@ pub struct FlorestaDConf {
     pub florestad_args: FlorestaDArgs,
     /// Extra CLI arguments sent unchanged to `florestad`.
     ///
+    /// The wrapper manages the RPC cookie and rejects raw RPC credential options.
     /// Do not duplicate arguments that typed configuration or `halfin` controls.
     /// A duplicate argument returns [`NodeError::ConflictingArgument`].
     pub raw_args: Vec<String>,
@@ -175,7 +179,7 @@ impl AsRef<NodeArgs> for FlorestaDConf {
 
 /// A running `florestad` [`Node`].
 ///
-/// Floresta v0.9.1 does not accept inbound P2P connections.
+/// Floresta does not accept inbound P2P connections.
 /// Its JSON-RPC interface does not supply block generation or compact filter progress.
 /// Unsupported commands return [`NodeError::UnsupportedCommand`].
 /// A request for its P2P listener causes a panic because [`Node::get_p2p_socket`] cannot return an
@@ -184,7 +188,7 @@ impl AsRef<NodeArgs> for FlorestaDConf {
 pub struct FlorestaD {
     /// Handle for the `florestad` child process.
     process: Child,
-    /// Unauthenticated JSON-RPC client connected to Floresta.
+    /// Cookie-authenticated JSON-RPC client connected to Floresta.
     pub client: Client,
     /// Plaintext Electrum client connected to the embedded Floresta server.
     pub electrum_client: RawClient<ElectrumPlaintextStream>,
@@ -237,7 +241,7 @@ impl Node for FlorestaD {
     }
 
     fn get_p2p_socket(&self) -> SocketAddr {
-        panic!("florestad v0.9.1 does not accept inbound P2P connections")
+        panic!("florestad does not accept inbound P2P connections")
     }
 
     fn has_peer(&self, socket: SocketAddr) -> Result<bool, Error> { self.has_peer(socket) }
@@ -324,7 +328,9 @@ impl FlorestaD {
             }
             let electrum_socket = SocketAddr::V4(SocketAddrV4::new(IPV4_LOCALHOST, electrum_port));
 
-            let data_dir_arg = format!("--data-dir={}", working_directory.path().display());
+            let data_dir = path::absolute(working_directory.path()).map_err(Error::Io)?;
+            let data_dir_arg = format!("--data-dir={}", data_dir.display());
+            let cookie_file = data_dir.join(RPC_COOKIE_FILE_NAME);
             let rpc_address_arg = format!("--rpc-address={rpc_socket}");
             let electrum_address_arg = format!("--electrum-address={electrum_socket}");
 
@@ -341,6 +347,7 @@ impl FlorestaD {
                 .args(&conf.raw_args)
                 .arg(&data_dir_arg)
                 .arg(&rpc_address_arg)
+                .arg(format!("--rpc-cookie-file={}", cookie_file.display()))
                 .arg(&electrum_address_arg)
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
@@ -380,7 +387,8 @@ impl FlorestaD {
                 pipe_to_tracing(stderr, "florestad");
             }
 
-            if let Ok(client) = Self::wait_for_rpc_client(&rpc_url, STARTUP_TIMEOUT) {
+            let auth = Auth::CookieFile(cookie_file);
+            if let Ok(client) = Self::wait_for_rpc_client(&rpc_url, &auth, STARTUP_TIMEOUT) {
                 if let Ok(electrum_client) =
                     Self::wait_for_electrum_client(electrum_socket, &mut process, STARTUP_TIMEOUT)
                 {
@@ -607,8 +615,10 @@ impl FlorestaD {
             "enable-electrum-tls",
             "n",
             "network",
+            "no-rpc-cookie-file",
             "pid-file",
             "rpc-address",
+            "rpc-cookie-file",
             "txindex",
             "wallet-descriptor",
         ];
@@ -620,6 +630,7 @@ impl FlorestaD {
             "enable-electrum-tls",
             "txindex",
         ];
+        const RPC_CREDENTIAL_OPTIONS: &[&str] = &["rpc-auth", "rpc-password", "rpc-user"];
 
         if conf.args.prune != PruneMode::Disabled {
             return Err(NodeError::InvalidConfiguration(
@@ -633,14 +644,16 @@ impl FlorestaD {
             )
             .into());
         }
-        // TODO(@luisschwab): remove this check when bumping `florestad`
-        if conf.args.fixed_peers.len() > 1 {
-            return Err(NodeError::InvalidConfiguration(
-                "FlorestaD supports only one fixed peer".to_string(),
-            )
-            .into());
-        }
         if let Some(arg) = find_conflicting_argument(&conf.raw_args, OPTIONS, BOOLEAN_OPTIONS) {
+            return Err(NodeError::ConflictingArgument(arg).into());
+        }
+        if let Some(mut arg) =
+            find_conflicting_argument(&conf.raw_args, RPC_CREDENTIAL_OPTIONS, &[])
+        {
+            // Report only the option name so credentials stay out of errors.
+            if let Some(separator) = arg.find('=') {
+                arg.truncate(separator);
+            }
             return Err(NodeError::ConflictingArgument(arg).into());
         }
 
@@ -685,12 +698,13 @@ impl FlorestaD {
     }
 
     /// Wait until Floresta answers `getblockchaininfo`.
-    fn wait_for_rpc_client(rpc_url: &str, timeout: Duration) -> Result<Client, Error> {
+    fn wait_for_rpc_client(rpc_url: &str, auth: &Auth, timeout: Duration) -> Result<Client, Error> {
         let start = Instant::now();
         while start.elapsed() < timeout {
-            let client = Client::new(rpc_url);
-            if client.call::<Value>("getblockchaininfo", &[]).is_ok() {
-                return Ok(client);
+            if let Ok(client) = Client::new_with_auth(rpc_url, auth.clone()) {
+                if client.call::<Value>("getblockchaininfo", &[]).is_ok() {
+                    return Ok(client);
+                }
             }
             sleep(Duration::from_millis(200));
         }

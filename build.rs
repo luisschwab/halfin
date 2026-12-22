@@ -776,9 +776,11 @@ mod frigate {
             version: FRIGATE_VERSION,
             env_var: "HALFIN_FRIGATE_PATH",
             destination_dir_prefix: "frigate",
-            checksum_file: PathBuf::from("sha256/indexer/frigate/frigate-1.5.3-SHA256SUMS"),
+            checksum_file: PathBuf::from(format!(
+                "sha256/indexer/frigate/frigate-{FRIGATE_VERSION}-SHA256SUMS"
+            )),
             remote_dir: "indexer/frigate",
-            remote_version_dir: PathBuf::from("frigate-1.5.3"),
+            remote_version_dir: PathBuf::from(format!("frigate-{FRIGATE_VERSION}")),
             archive_filename: PathBuf::from(archive),
             #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
             codesign_on_macos_aarch64: false,

@@ -51,7 +51,7 @@ cargo run --example compile-romanz-electrs -- --force
 ```
 
 The script reads the upstream `romanz/electrs` release from
-`src/indexer/romanz_electrsd/versions.rs` (currently `v0.12.0`).
+`src/indexer/romanz_electrsd/versions.rs` (currently `v0.12.1`).
 It clones or updates the source tree under:
 
 ```text
@@ -61,7 +61,7 @@ contrib/bins/compile_romanz_electrs/tmp/electrs
 It writes archives and checksums under:
 
 ```text
-contrib/bins/compile_romanz_electrs/dist/electrs-0.12.0/
+contrib/bins/compile_romanz_electrs/dist/electrs-0.12.1/
 ```
 
 Output files:
@@ -73,10 +73,10 @@ electrs-linux-amd64.tar.gz
 electrs-linux-arm64.tar.gz
 electrs-windows-amd64.zip
 electrs-windows-arm64.zip
-electrs-0.12.0-SHA256SUMS
+electrs-0.12.1-SHA256SUMS
 ```
 
-Upload the archives to `indexer/romanz_electrs/electrs-0.12.0/` on both mirrors.
+Upload the archives to `indexer/romanz_electrs/electrs-0.12.1/` on `bin.luisschwab.net`.
 Copy the checksum file to `sha256/indexer/romanz_electrs/` in this repository.
 
 ## Notes
@@ -84,7 +84,7 @@ Copy the checksum file to `sha256/indexer/romanz_electrs/` in this repository.
 The Linux builds use `Cross.toml` from this directory. The Linux images
 install `clang` and `libclang-dev` for RocksDB bindings. The builder finds
 Clang in the container. It builds and links RocksDB from source as the
-[upstream build instructions](https://github.com/romanz/electrs/blob/v0.12.0/doc/install.md)
+[upstream build instructions](https://github.com/romanz/electrs/blob/v0.12.1/doc/install.md)
 describe. The executables still need the target system's C/C++ runtime libraries.
 
 The builder keeps the source directory and Cargo build files under `tmp/`.

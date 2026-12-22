@@ -30,6 +30,8 @@
 use core::net::SocketAddr;
 use core::net::SocketAddrV4;
 use core::time::Duration;
+#[cfg(target_os = "macos")]
+use std::env;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -252,8 +254,7 @@ impl<'a, I: Indexer> FrigateD<'a, I> {
                 toml_string(&format!("tcp://{}", backend_indexer.get_electrum_socket()))
             );
             fs::write(config_directory.join("config.toml"), contents).map_err(Error::Io)?;
-            let mut command = Command::new(bin);
-            command.arg("-d").arg(working_directory.path());
+            let mut command = server_command(bin, &working_directory.path());
             if args.network != Network::Bitcoin {
                 command.arg("-n").arg(&network);
             }
@@ -465,6 +466,20 @@ fn unresponsive_indexer(source: ElectrumError) -> IndexerError {
 /// Recognize short reads during indexing and network retries.
 fn is_incomplete_read(err: &ElectrumError) -> bool {
     matches!(err, ElectrumError::IOError(io_err) if matches!(io_err.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::UnexpectedEof | ErrorKind::BrokenPipe))
+}
+
+/// Configure the Frigate server launcher for its data directory.
+fn server_command(bin: &Path, directory: &Path) -> Command {
+    let mut command = Command::new(bin);
+    command.arg("-d").arg(directory);
+    #[cfg(target_os = "macos")]
+    {
+        // This server runs without a UI. Avoid registering it as an AppKit application.
+        let mut options = env::var_os("JAVA_TOOL_OPTIONS").unwrap_or_default();
+        options.push(" -Djava.awt.headless=true");
+        command.env("JAVA_TOOL_OPTIONS", options);
+    }
+    command
 }
 
 /// Wait until Frigate's Electrum endpoint accepts requests.

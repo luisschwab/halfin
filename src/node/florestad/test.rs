@@ -11,6 +11,7 @@ use std::net::TcpListener;
 use std::process::Command;
 use std::thread::JoinHandle;
 
+use corepc_regtest_client::Auth;
 use corepc_regtest_client::bitcoin::Network;
 use electrum_client::ElectrumApi;
 use serde_json::Value;
@@ -26,6 +27,7 @@ use crate::WALLET_PUBKEY;
 use crate::node::Node;
 use crate::node::NodeError;
 use crate::node::PruneMode;
+use crate::node::RPC_COOKIE_FILE_NAME;
 #[cfg(feature = "utreexod")]
 use crate::node::connect_and_sync;
 use crate::node::test::scripted_json_rpc_server;
@@ -192,6 +194,7 @@ fn florestad_starts() {
     assert!(matches!(
         FlorestaD::wait_for_rpc_client(
             &format!("http://{unavailable_socket}"),
+            &Auth::CookieFile(florestad.get_working_directory().join(RPC_COOKIE_FILE_NAME)),
             Duration::from_millis(250),
         ),
         Err(Error::ClientSetupTimeout)
@@ -290,9 +293,10 @@ fn florestad_syncs_from_utreexod() {
     let blockchain_info = florestad.call("getblockchaininfo", &[]).unwrap();
     let block_hash = block_hashes.last().unwrap().to_string();
     assert_eq!(blockchain_info["chain"].as_str(), Some("regtest"));
-    assert_eq!(blockchain_info["height"].as_u64(), Some(u64::from(height)));
+    // Floresta's getblockcount reports the header tip while block validation can lag.
+    assert_eq!(blockchain_info["headers"].as_u64(), Some(u64::from(height)));
     assert_eq!(
-        blockchain_info["best_block"].as_str(),
+        blockchain_info["bestblockhash"].as_str(),
         Some(block_hash.as_str())
     );
 
@@ -308,12 +312,13 @@ fn florestad_syncs_from_utreexod() {
     florestad.client.uptime().unwrap();
 }
 
-/// Verify that [`FlorestaD`] connects to its fixed peer during startup.
+/// Verify that [`FlorestaD`] connects to all fixed peers during startup.
 #[cfg(feature = "utreexod")]
 #[test]
-fn florestad_connects_to_fixed_peer() {
-    let peer = UtreexoD::new().unwrap();
-    let peers = [peer.get_p2p_socket()];
+fn florestad_connects_to_fixed_peers() {
+    let peer_alpha = UtreexoD::new().unwrap();
+    let peer_beta = UtreexoD::new().unwrap();
+    let peers = [peer_alpha.get_p2p_socket(), peer_beta.get_p2p_socket()];
 
     let mut config = FlorestaDConf::default();
     config.args.fixed_peers = peers.to_vec();
@@ -359,26 +364,16 @@ fn florestad_default_configuration_is_isolated_regtest() {
 }
 
 #[test]
-fn florestad_renders_fixed_peer() {
+fn florestad_renders_fixed_peers() {
     let mut config = FlorestaDConf::default();
-    config.args.fixed_peers = vec!["127.0.0.1:18444".parse().unwrap()];
+    config.args.fixed_peers = ["127.0.0.1:18444", "[::1]:18445"]
+        .map(|peer| peer.parse().unwrap())
+        .to_vec();
 
     let args = FlorestaD::configured_args(&config).unwrap();
 
     assert!(args.iter().any(|arg| arg == "--connect=127.0.0.1:18444"));
-}
-
-#[test]
-fn florestad_rejects_multiple_fixed_peers() {
-    let mut config = FlorestaDConf::default();
-    config.args.fixed_peers = ["127.0.0.1:18444", "127.0.0.1:18445"]
-        .map(|peer| peer.parse().unwrap())
-        .to_vec();
-
-    assert!(matches!(
-        FlorestaD::configured_args(&config),
-        Err(Error::Node(NodeError::InvalidConfiguration(_)))
-    ));
+    assert!(args.iter().any(|arg| arg == "--connect=[::1]:18445"));
 }
 
 #[test]
@@ -464,6 +459,8 @@ fn florestad_rejects_owned_raw_arguments() {
         "-nregtest",
         "--data-dir=/tmp/floresta",
         "--rpc-address=127.0.0.1:8332",
+        "--rpc-cookie-file=other.cookie",
+        "--no-rpc-cookie-file",
         "--electrum-address=127.0.0.1:50001",
         "--connect=127.0.0.1:18444",
         "--no-cfilters",
@@ -485,6 +482,25 @@ fn florestad_rejects_owned_raw_arguments() {
     }
 }
 
+#[test]
+fn florestad_rejects_raw_rpc_credentials() {
+    for flag in ["--rpc-auth", "--rpc-password", "--rpc-user"] {
+        for raw_args in [
+            vec![format!("{flag}=example")],
+            vec![flag.to_string(), "example".to_string()],
+        ] {
+            let config = FlorestaDConf {
+                raw_args,
+                ..FlorestaDConf::default()
+            };
+            assert!(matches!(
+                FlorestaD::configured_args(&config),
+                Err(Error::Node(NodeError::ConflictingArgument(option))) if option == flag
+            ));
+        }
+    }
+}
+
 /// Verify process state, typed RPC access, shutdown, and temporary cleanup.
 #[test]
 fn florestad_lifecycle_exposes_runtime_state_and_removes_temporary_directory() {
@@ -498,6 +514,7 @@ fn florestad_lifecycle_exposes_runtime_state_and_removes_temporary_directory() {
 
     assert!(florestad.get_pid() > 0);
     assert!(directory.is_dir());
+    assert!(directory.join(RPC_COOKIE_FILE_NAME).is_file());
     assert_eq!(florestad.get_config(), &config);
     assert!(florestad.get_rpc_socket().ip().is_loopback());
     assert!(florestad.get_electrum_socket().ip().is_loopback());
