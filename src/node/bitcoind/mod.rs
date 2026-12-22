@@ -808,6 +808,7 @@ impl BitcoinD {
             "testnet",
             "testnet4",
             "txindex",
+            "txospenderindex",
             "v2transport",
         ];
         const BOOLEAN_OPTIONS: &[&str] = &[
@@ -820,6 +821,7 @@ impl BitcoinD {
             "testnet",
             "testnet4",
             "txindex",
+            "txospenderindex",
             "v2transport",
         ];
 
@@ -849,6 +851,11 @@ impl BitcoinD {
             format!("-prune={prune}"),
             format!("-v2transport={}", bool_value(conf.args.v2_transport)),
             format!("-txindex={}", bool_value(conf.args.txindex)),
+            // Bitcoin Core rejects the output spender index when pruning is enabled.
+            format!(
+                "-txospenderindex={}",
+                bool_value(conf.args.prune == PruneMode::Disabled)
+            ),
             format!(
                 "-fallbackfee={}",
                 fallback_fee_per_kvb.display_in(Denomination::Bitcoin)

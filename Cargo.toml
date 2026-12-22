@@ -28,6 +28,12 @@ mempool_electrs = ["dep:electrum-client", "dep:esplora-client", "dep:tracing", "
 romanz_electrs = ["dep:electrum-client", "dep:tracing", "dep:bitcoin_hashes", "dep:flate2", "dep:bitreq", "dep:tar"]
 
 [[example]]
+name = "compile-floresta"
+path = "contrib/bins/compile_floresta/build.rs"
+test = false
+bench = false
+
+[[example]]
 name = "compile-libbitcoin"
 path = "contrib/bins/compile_libbitcoin/build.rs"
 test = false
@@ -70,11 +76,13 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 corepc-regtest-client = { version = "0.19" }
 electrum-client = { version = "0.25", default-features = false, optional = true }
-esplora-client = { version = "0.13", default-features = false, features = ["blocking"], optional = true }
 miniscript = { version = "13", default-features = false, features = ["std"], optional = true }
 tempfile = { version = "3.7", default-features = false }
 serde_json = { version = "1.0.157", default-features = false }
 tracing = { version = "0.1.5", default-features = false, features = ["std"], optional = true }
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+esplora-client = { version = "0.13", default-features = false, features = ["blocking"], optional = true }
 
 [build-dependencies]
 bitcoin_hashes = { version = "1.1.0", features = ["hex"], optional = true }
@@ -99,6 +107,8 @@ lint = { allowed_duplicates = [
     "base64",
     "bitreq",
     "hex-conservative",
+    "windows-link",
+    "windows-sys",
 ] }
 
 [package.metadata.rbmt.lock]

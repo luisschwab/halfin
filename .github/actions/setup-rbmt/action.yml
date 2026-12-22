@@ -8,12 +8,20 @@ runs:
         - name: Install cargo-rbmt
           shell: bash
           run: |
-              RBMT_VERSION=$(grep -A 1 '^\[package\.metadata\.rbmt\]$' Cargo.toml | grep -E -o '[0-9]+([.][0-9]+)*')
-              cargo install cargo-rbmt --version "$RBMT_VERSION" --locked
+              cargo install cargo-rbmt --locked \
+                  --git https://git.rust-bitcoin.org/yonson/rust-bitcoin-maintainer-tools.git \
+                  --rev 930698b46eff63bc822d64e186b89b98d13e112f
+
+              # TODO(@luisschwab): uncomment this after rust-bitcoin/rust-bitcoin-maintainer-tools#324 is merged
+              # RBMT_VERSION=$(grep -A 1 '^\[package\.metadata\.rbmt\]$' Cargo.toml | grep -E -o '[0-9]+([.][0-9]+)*')
+              # cargo install cargo-rbmt --version "$RBMT_VERSION" --locked
 
         - name: Install Tools
           shell: bash
-          run: cargo rbmt tools
+          run: |
+              # TODO(@luisschwab): uncomment this after rust-bitcoin/rust-bitcoin-maintainer-tools#324 is merged
+              # cargo rbmt tools
+              cargo rbmt tools cargo-audit cargo-llvm-cov cargo-semver-checks zizmor
 
         - name: Install Toolchains
           shell: bash

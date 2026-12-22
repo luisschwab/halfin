@@ -241,9 +241,11 @@ fn libbitcoin_writes_private_config_and_validates_directories() {
     LibbitcoinD::write_config(&config, &dir, p2p, rpc, electrum, esplora).unwrap();
     let content = fs::read_to_string(&config).unwrap();
     for expected in [
-        format!("[database]\npath = {}", dir.join("database").display()),
-        format!("[peer]\npath = {}", dir.join("network").display()),
-        format!("[log]\npath = {}", dir.join("log").display()),
+        format!("[folders]\nroot = {}", dir.display()),
+        format!("store = {}", dir.join("database").display()),
+        format!("peers = {}", dir.join("network").display()),
+        format!("console = {}", dir.join("log").display()),
+        format!("events = {}", dir.join("log").display()),
         "[node]\ndelay_inbound = false".to_string(),
         format!("bind = {p2p}"),
         format!("bind = {rpc}"),

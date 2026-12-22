@@ -1,7 +1,7 @@
 # Blockstream/electrs binary builder
 
 Use this Cargo example to build `Blockstream/electrs` archives for `halfin`.
-The builder uses commit `4b1a018`.
+The builder uses commit `251e99d`.
 
 The builder is a Cargo example. It uses `xshell` from `dev-dependencies`.
 
@@ -46,7 +46,7 @@ contrib/bins/compile_blockstream_electrs/tmp/electrs
 It writes archives and checksums under:
 
 ```text
-contrib/bins/compile_blockstream_electrs/dist/blockstream-electrs-4b1a0186b12ae3e0ef6697a547d53f3a93d9c66b/
+contrib/bins/compile_blockstream_electrs/dist/blockstream-electrs-251e99dbc49be93ca61fbc2541d7219374a3cf80/
 ```
 
 Output files:
@@ -56,11 +56,11 @@ blockstream-electrs-darwin-amd64.tar.gz
 blockstream-electrs-darwin-arm64.tar.gz
 blockstream-electrs-linux-amd64.tar.gz
 blockstream-electrs-linux-arm64.tar.gz
-blockstream-electrs-4b1a0186b12ae3e0ef6697a547d53f3a93d9c66b-SHA256SUMS
+blockstream-electrs-251e99dbc49be93ca61fbc2541d7219374a3cf80-SHA256SUMS
 ```
 
-Upload the archives to `indexer/blockstream_electrs/blockstream-electrs-4b1a0186b12ae3e0ef6697a547d53f3a93d9c66b/`
-on both mirrors. Copy the checksum file to
+Upload the archives to `indexer/blockstream_electrs/blockstream-electrs-251e99dbc49be93ca61fbc2541d7219374a3cf80/`
+on `bin.luisschwab.net`. Copy the checksum file to
 `sha256/indexer/blockstream_electrs/` in this repository.
 
 ## Notes

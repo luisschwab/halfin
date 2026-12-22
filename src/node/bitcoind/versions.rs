@@ -6,8 +6,8 @@ pub(crate) const BITCOIND_NAME: &str = "BitcoinD";
 
 /// Binary name of [`BitcoinD`](crate::node::bitcoind::BitcoinD).
 #[allow(unused)]
-pub(crate) const BITCOIND_BIN_NAME: &str = "bitcoind_v_31_0";
+pub(crate) const BITCOIND_BIN_NAME: &str = "bitcoind_v_32_1";
 
-/// `bitcoind` v31.0
+/// `bitcoind` v32.1
 #[allow(unused)]
-pub(crate) const BITCOIND_VERSION: &str = "31.0";
+pub(crate) const BITCOIND_VERSION: &str = "32.1";

@@ -61,7 +61,7 @@ mempool-electrs-3.3.0-SHA256SUMS
 ```
 
 Upload the archives to `indexer/mempool_electrs/mempool-electrs-3.3.0/`
-on both mirrors. Copy the checksum file to
+on `bin.luisschwab.net`. Copy the checksum file to
 `sha256/indexer/mempool_electrs/` in this repository.
 
 ## Notes

@@ -5,8 +5,8 @@
 //! The [`Indexer`] trait defines the operations that each process supports.
 //! Shared functions check the backing [`Node`] and its RPC cookie.
 //!
-//! Enable `blockstream_electrs`, `electrumx`, `frigate`, `mempool_electrs`, or
-//! `romanz_electrs` to use a separate indexer. Enable `libbitcoin` to use a
+//! Enable the `blockstream_electrs`, `electrumx`, `frigate`, `mempool_electrs`, or
+//! `romanz_electrs` features to use a separate indexer. Enable `libbitcoin` to use a
 //! server that implements both [`Node`] and [`Indexer`].
 //!
 //! [`Indexer`]: crate::indexer::Indexer

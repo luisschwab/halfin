@@ -26,8 +26,10 @@ use xshell::cmd;
 /// Upstream `ElectrumX` repository used as the release source.
 const ELECTRUMX_REPO: &str = "https://github.com/spesmilo/electrumx";
 
-/// Upstream `ElectrumX` version packaged by this builder.
-const ELECTRUMX_VERSION: &str = "1.20.0";
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/indexer/electrumxd/versions.rs"
+));
 
 /// Magic prefix for the embedded wheelhouse archive that uses only the standard library.
 const WHEELHOUSE_MAGIC: &[u8] = b"HALFIN_ELECTRUMX_WHEELHOUSE_V1\0";

@@ -24,6 +24,8 @@
 //!
 //! The bundled launcher requires Python 3.10.
 //! On Windows ARM64, it requires Python 3.11.
+//! The bundled database engine is `LevelDB`. Bitcoin Core must enable both
+//! `txindex` and `txospenderindex`. The default `BitcoinD` configuration enables both.
 //!
 //! [`Indexer`]: crate::indexer::Indexer
 //! [`Node`]: crate::node::Node
@@ -364,6 +366,10 @@ impl ElectrumxD {
 
             let mut command = Command::new(electrumx_bin);
             command.args(&args);
+            // The bundled wheels include LevelDB. ElectrumX 2 requires an explicit engine.
+            if env::var_os("DB_ENGINE").is_none() {
+                command.env("DB_ENGINE", "leveldb");
+            }
 
             let mut process = command
                 .stdout(Stdio::piped())
