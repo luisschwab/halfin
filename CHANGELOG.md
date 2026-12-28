@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+* Bump `cargo-rbmt` to v0.6.1
+
+## [0.8.0] – 2026-12-22
+
 * Bump `Bitcoin Core` to v32.1
 * Bump `btcd` to v0.28.0
 * Bump `Floresta` to v0.10.0
@@ -84,8 +88,9 @@
   Electrum header notifications.
 * Add `ElectrsD` reorg coverage to verify the indexer follows replacement chain tips.
 
-[Unreleased]: https://github.com/luisschwab/halfin/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/luisschwab/halfin/compare/v0.8.0...HEAD
 
+[0.7.1]: https://github.com/luisschwab/halfin/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/luisschwab/halfin/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/luisschwab/halfin/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/luisschwab/halfin/compare/v0.5.0...v0.6.0
