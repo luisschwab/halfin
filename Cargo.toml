@@ -102,7 +102,7 @@ lazy_static = { version = "=1.5.0" } # blame: tracing-subsbcriber@0.3.23
 
 [package.metadata.rbmt]
 version = "0.6.1"
-toolchains = { stable = "1.100.1", nightly = "nightly-2026-12-21" }
+toolchains = { stable = "1.101.0", nightly = "nightly-2027-01-01" }
 lint = { allowed_duplicates = [
     "base64",
     "bitreq",
@@ -118,7 +118,7 @@ lockfiles = ["maximum", "recent", "minimal"]
 cargo-audit = "0.23.0"
 cargo-llvm-cov = "0.9.4"
 cargo-semver-checks = "0.52.0"
-zizmor = "1.33.1"
+zizmor = "1.34.0"
 
 [package.metadata.rbmt.test]
 # `cargo-rbmt` already runs tests with `--all-features`
